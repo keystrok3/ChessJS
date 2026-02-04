@@ -4,7 +4,7 @@ import {
   applyMove,
   getPieceColor,
   getLegalTargets,
-  initialPosition,
+  initialState,
   isLegalMove
 } from "../engine/chess.js";
 
@@ -12,20 +12,23 @@ const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const ranks = [8, 7, 6, 5, 4, 3, 2, 1];
 
 export default function ChessBoard() {
-  const [position, setPosition] = useState(initialPosition);
+  const [gameState, setGameState] = useState(initialState);
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [lastMove, setLastMove] = useState(null);
-  const [turn, setTurn] = useState("w");
   const [message, setMessage] = useState("Select a piece to begin.");
   const [dragFrom, setDragFrom] = useState(null);
   const [dragOver, setDragOver] = useState(null);
+  const [pendingPromotion, setPendingPromotion] = useState(null);
 
   const legalTargets = selectedSquare
-    ? getLegalTargets(position, selectedSquare, turn)
+    ? getLegalTargets(gameState, selectedSquare)
     : [];
 
+  const turn = gameState.turn;
+
   const handleSquareClick = (squareId) => {
-    const piece = position[squareId];
+    if (pendingPromotion) return;
+    const piece = gameState.board[squareId];
     const pieceColor = getPieceColor(piece);
 
     if (selectedSquare) {
@@ -41,7 +44,7 @@ export default function ChessBoard() {
         return;
       }
 
-      const result = isLegalMove(position, selectedSquare, squareId, turn);
+      const result = isLegalMove(gameState, selectedSquare, squareId);
       if (!result.legal) {
         const reasons = {
           "same-square": "Choose a different square.",
@@ -57,12 +60,16 @@ export default function ChessBoard() {
         return;
       }
 
-      const next = applyMove(position, selectedSquare, squareId);
-      setPosition(next);
-      setLastMove({ from: selectedSquare, to: squareId });
-      setSelectedSquare(null);
-      setTurn((prev) => (prev === "w" ? "b" : "w"));
-      setMessage("Move applied.");
+      if (result.promotion) {
+        setPendingPromotion({ from: selectedSquare, to: squareId, color: turn });
+        setMessage("Choose a promotion piece.");
+      } else {
+        const next = applyMove(gameState, selectedSquare, squareId);
+        setGameState(next);
+        setLastMove({ from: selectedSquare, to: squareId });
+        setSelectedSquare(null);
+        setMessage("Move applied.");
+      }
       return;
     }
 
@@ -79,7 +86,8 @@ export default function ChessBoard() {
   };
 
   const handlePointerDown = (event, squareId) => {
-    const piece = position[squareId];
+    if (pendingPromotion) return;
+    const piece = gameState.board[squareId];
     const pieceColor = getPieceColor(piece);
     if (pieceColor !== turn) return;
 
@@ -99,7 +107,7 @@ export default function ChessBoard() {
     if (!dragFrom) return;
 
     const target = squareId ?? dragOver;
-    const result = isLegalMove(position, dragFrom, target, turn);
+    const result = isLegalMove(gameState, dragFrom, target);
     if (!result.legal) {
       const reasons = {
         "same-square": "Choose a different square.",
@@ -117,14 +125,33 @@ export default function ChessBoard() {
       return;
     }
 
-    const next = applyMove(position, dragFrom, target);
-    setPosition(next);
-    setLastMove({ from: dragFrom, to: target });
-    setSelectedSquare(null);
-    setTurn((prev) => (prev === "w" ? "b" : "w"));
-    setMessage("Move applied.");
+    if (result.promotion) {
+      setPendingPromotion({ from: dragFrom, to: target, color: turn });
+      setMessage("Choose a promotion piece.");
+    } else {
+      const next = applyMove(gameState, dragFrom, target);
+      setGameState(next);
+      setLastMove({ from: dragFrom, to: target });
+      setSelectedSquare(null);
+      setMessage("Move applied.");
+    }
     setDragFrom(null);
     setDragOver(null);
+  };
+
+  const handlePromotionChoice = (choice) => {
+    if (!pendingPromotion) return;
+    const next = applyMove(
+      gameState,
+      pendingPromotion.from,
+      pendingPromotion.to,
+      choice
+    );
+    setGameState(next);
+    setLastMove({ from: pendingPromotion.from, to: pendingPromotion.to });
+    setSelectedSquare(null);
+    setPendingPromotion(null);
+    setMessage("Promotion complete.");
   };
 
   return (
@@ -154,7 +181,7 @@ export default function ChessBoard() {
                 key={squareId}
                 id={squareId}
                 isLight={isLight}
-                pieceCode={position[squareId]}
+                pieceCode={gameState.board[squareId]}
                 isSelected={selectedSquare === squareId}
                 isLastMove={
                   lastMove &&
@@ -170,6 +197,32 @@ export default function ChessBoard() {
           })
         )}
       </div>
+      {pendingPromotion ? (
+        <div className="promotion-overlay" role="dialog" aria-modal="true">
+          <div className="promotion-card">
+            <h2>Promote Pawn</h2>
+            <p>Select a piece to complete the move.</p>
+            <div className="promotion-options">
+              {["Q", "R", "B", "N"].map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  onClick={() => handlePromotionChoice(choice)}
+                >
+                  {pendingPromotion.color === "w" ? "White" : "Black"}{" "}
+                  {choice === "Q"
+                    ? "Queen"
+                    : choice === "R"
+                    ? "Rook"
+                    : choice === "B"
+                    ? "Bishop"
+                    : "Knight"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="board-footer">
         <span className="board-label">Files a–h</span>
         <span className="board-label">Ranks 1–8</span>

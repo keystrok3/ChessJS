@@ -195,6 +195,56 @@ body {
   color: #e0d5c0;
 }
 
+.promotion-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 12, 16, 0.7);
+  display: grid;
+  place-items: center;
+  z-index: 10;
+}
+
+.promotion-card {
+  width: min(320px, 90vw);
+  background: #f5efe3;
+  color: #2b2216;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+
+.promotion-card h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.promotion-card p {
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+
+.promotion-options {
+  display: grid;
+  gap: 10px;
+}
+
+.promotion-options button {
+  border: none;
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: #2b2216;
+  color: #f5efe3;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.promotion-options button:hover {
+  background: #4a3a25;
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;

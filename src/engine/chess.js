@@ -36,6 +36,16 @@ export const initialPosition = {
   h1: "wR"
 };
 
+export const initialState = {
+  board: initialPosition,
+  turn: "w",
+  castling: {
+    w: { K: true, Q: true },
+    b: { K: true, Q: true }
+  },
+  enPassant: null
+};
+
 export function getPieceColor(pieceCode) {
   return pieceCode ? pieceCode[0] : null;
 }
@@ -73,15 +83,91 @@ function isPathClear(board, from, to) {
   return true;
 }
 
-export function applyMove(board, from, to) {
-  const next = { ...board };
-  const movingPiece = next[from];
-  delete next[from];
-  next[to] = movingPiece;
-  return next;
+function cloneCastling(castling) {
+  return {
+    w: { K: castling.w.K, Q: castling.w.Q },
+    b: { K: castling.b.K, Q: castling.b.Q }
+  };
 }
 
-export function isLegalMove(board, from, to, turn) {
+export function applyMove(state, from, to, promotion = "Q") {
+  const { board, turn, castling, enPassant } = state;
+  const nextBoard = { ...board };
+  const movingPiece = nextBoard[from];
+  const movingColor = getPieceColor(movingPiece);
+  const pieceType = movingPiece[1];
+  const nextCastling = cloneCastling(castling);
+  let nextEnPassant = null;
+
+  delete nextBoard[from];
+
+  const fromCoords = squareToCoords(from);
+  const toCoords = squareToCoords(to);
+
+  if (pieceType === "P") {
+    const dir = movingColor === "w" ? 1 : -1;
+    const doubleMove = Math.abs(toCoords.y - fromCoords.y) === 2;
+
+    if (doubleMove) {
+      nextEnPassant = coordsToSquare(fromCoords.x, fromCoords.y + dir);
+    }
+
+    if (to === enPassant && !board[to]) {
+      const capturedSquare = coordsToSquare(toCoords.x, toCoords.y - dir);
+      delete nextBoard[capturedSquare];
+    }
+
+    const promotionRank = movingColor === "w" ? 7 : 0;
+    if (toCoords.y === promotionRank) {
+      nextBoard[to] = `${movingColor}${promotion}`;
+    } else {
+      nextBoard[to] = movingPiece;
+    }
+  } else if (pieceType === "K") {
+    nextBoard[to] = movingPiece;
+    nextCastling[movingColor].K = false;
+    nextCastling[movingColor].Q = false;
+
+    const isCastle = Math.abs(toCoords.x - fromCoords.x) === 2;
+    if (isCastle) {
+      if (toCoords.x === 6) {
+        const rookFrom = coordsToSquare(7, fromCoords.y);
+        const rookTo = coordsToSquare(5, fromCoords.y);
+        nextBoard[rookTo] = nextBoard[rookFrom];
+        delete nextBoard[rookFrom];
+      } else if (toCoords.x === 2) {
+        const rookFrom = coordsToSquare(0, fromCoords.y);
+        const rookTo = coordsToSquare(3, fromCoords.y);
+        nextBoard[rookTo] = nextBoard[rookFrom];
+        delete nextBoard[rookFrom];
+      }
+    }
+  } else {
+    nextBoard[to] = movingPiece;
+  }
+
+  if (pieceType === "R") {
+    if (from === "a1") nextCastling.w.Q = false;
+    if (from === "h1") nextCastling.w.K = false;
+    if (from === "a8") nextCastling.b.Q = false;
+    if (from === "h8") nextCastling.b.K = false;
+  }
+
+  if (to === "a1") nextCastling.w.Q = false;
+  if (to === "h1") nextCastling.w.K = false;
+  if (to === "a8") nextCastling.b.Q = false;
+  if (to === "h8") nextCastling.b.K = false;
+
+  return {
+    board: nextBoard,
+    turn: turn === "w" ? "b" : "w",
+    castling: nextCastling,
+    enPassant: nextEnPassant
+  };
+}
+
+export function isLegalMove(state, from, to) {
+  const { board, turn, castling, enPassant } = state;
   if (from === to) return { legal: false, reason: "same-square" };
 
   const piece = board[from];
@@ -102,6 +188,8 @@ export function isLegalMove(board, from, to, turn) {
   const adx = Math.abs(dx);
   const ady = Math.abs(dy);
   const type = piece[1];
+  let promotion = false;
+  let special = null;
 
   let ok = false;
   if (type === "P") {
@@ -114,6 +202,13 @@ export function isLegalMove(board, from, to, turn) {
       if (!target && !board[between]) ok = true;
     }
     if (adx === 1 && dy === dir && target) ok = true;
+    if (adx === 1 && dy === dir && !target && to === enPassant) {
+      ok = true;
+      special = "en-passant";
+    }
+
+    const promotionRank = turn === "w" ? 7 : 0;
+    if (ok && ty === promotionRank) promotion = true;
   } else if (type === "N") {
     ok = (adx === 1 && ady === 2) || (adx === 2 && ady === 1);
   } else if (type === "B") {
@@ -125,21 +220,70 @@ export function isLegalMove(board, from, to, turn) {
     const diagonal = adx === ady;
     ok = (straight || diagonal) && isPathClear(board, from, to);
   } else if (type === "K") {
-    ok = adx <= 1 && ady <= 1;
+    if (adx <= 1 && ady <= 1) ok = true;
+    const isCastleAttempt = dy === 0 && adx === 2;
+    if (isCastleAttempt) {
+      const isWhite = turn === "w";
+      const homeRank = isWhite ? 0 : 7;
+      const kingFrom = coordsToSquare(4, homeRank);
+      if (from !== kingFrom) ok = false;
+      if (tx === 6 && castling[turn].K) {
+        const f1 = coordsToSquare(5, homeRank);
+        const g1 = coordsToSquare(6, homeRank);
+        if (!board[f1] && !board[g1]) {
+          if (
+            !isSquareAttacked(board, kingFrom, turn === "w" ? "b" : "w") &&
+            !isSquareAttacked(board, f1, turn === "w" ? "b" : "w") &&
+            !isSquareAttacked(board, g1, turn === "w" ? "b" : "w")
+          ) {
+            const rookSquare = coordsToSquare(7, homeRank);
+            const rookPiece = board[rookSquare];
+            if (rookPiece && rookPiece === `${turn}R`) {
+              ok = true;
+              special = "castle-k";
+            }
+          }
+        }
+      }
+      if (tx === 2 && castling[turn].Q) {
+        const d1 = coordsToSquare(3, homeRank);
+        const c1 = coordsToSquare(2, homeRank);
+        const b1 = coordsToSquare(1, homeRank);
+        if (!board[d1] && !board[c1] && !board[b1]) {
+          if (
+            !isSquareAttacked(board, kingFrom, turn === "w" ? "b" : "w") &&
+            !isSquareAttacked(board, d1, turn === "w" ? "b" : "w") &&
+            !isSquareAttacked(board, c1, turn === "w" ? "b" : "w")
+          ) {
+            const rookSquare = coordsToSquare(0, homeRank);
+            const rookPiece = board[rookSquare];
+            if (rookPiece && rookPiece === `${turn}R`) {
+              ok = true;
+              special = "castle-q";
+            }
+          }
+        }
+      }
+    }
   }
 
   if (!ok) return { legal: false, reason: "illegal-move" };
 
-  const next = applyMove(board, from, to);
-  const kingSquare = findKingSquare(next, turn);
+  const next = applyMove(
+    { board, turn, castling, enPassant },
+    from,
+    to,
+    "Q"
+  );
+  const kingSquare = findKingSquare(next.board, turn);
   if (!kingSquare) return { legal: false, reason: "no-king" };
 
   const opponent = turn === "w" ? "b" : "w";
-  if (isSquareAttacked(next, kingSquare, opponent)) {
+  if (isSquareAttacked(next.board, kingSquare, opponent)) {
     return { legal: false, reason: "in-check" };
   }
 
-  return { legal: true };
+  return { legal: true, promotion, special };
 }
 
 export function findKingSquare(board, color) {
@@ -197,13 +341,13 @@ export function isSquareAttacked(board, targetSquare, byColor) {
   return false;
 }
 
-export function getLegalTargets(board, from, turn) {
+export function getLegalTargets(state, from) {
   if (!from) return [];
   const targets = [];
   for (const file of FILES) {
     for (const rank of RANKS) {
       const to = `${file}${rank}`;
-      const result = isLegalMove(board, from, to, turn);
+      const result = isLegalMove(state, from, to);
       if (result.legal) targets.push(to);
     }
   }
