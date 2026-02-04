@@ -15,6 +15,7 @@ export default function ChessBoard() {
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [lastMove, setLastMove] = useState(null);
   const [turn, setTurn] = useState("w");
+  const [message, setMessage] = useState("Select a piece to begin.");
 
   const handleSquareClick = (squareId) => {
     const piece = position[squareId];
@@ -23,27 +24,48 @@ export default function ChessBoard() {
     if (selectedSquare) {
       if (selectedSquare === squareId) {
         setSelectedSquare(null);
+        setMessage("Selection cleared.");
         return;
       }
 
       if (pieceColor === turn) {
         setSelectedSquare(squareId);
+        setMessage("Piece selected.");
         return;
       }
 
       const result = isLegalMove(position, selectedSquare, squareId, turn);
-      if (!result.legal) return;
+      if (!result.legal) {
+        const reasons = {
+          "same-square": "Choose a different square.",
+          "no-piece": "No piece on that square.",
+          "wrong-color": "That piece is not yours.",
+          "own-piece": "You cannot capture your own piece.",
+          "off-board": "That move is off the board.",
+          "illegal-move": "That piece cannot move there.",
+          "in-check": "That move leaves your king in check.",
+          "no-king": "King missing. Invalid position."
+        };
+        setMessage(reasons[result.reason] ?? "Illegal move.");
+        return;
+      }
 
       const next = applyMove(position, selectedSquare, squareId);
       setPosition(next);
       setLastMove({ from: selectedSquare, to: squareId });
       setSelectedSquare(null);
       setTurn((prev) => (prev === "w" ? "b" : "w"));
+      setMessage("Move applied.");
       return;
     }
 
     if (pieceColor === turn) {
       setSelectedSquare(squareId);
+      setMessage("Piece selected.");
+    } else if (piece) {
+      setMessage("That piece is not yours.");
+    } else {
+      setMessage("Select a piece to move.");
     }
   };
 
@@ -60,6 +82,9 @@ export default function ChessBoard() {
         ) : (
           <span className="board-last">Last move: —</span>
         )}
+      </div>
+      <div className="board-message" role="status" aria-live="polite">
+        {message}
       </div>
       <div className="board">
         {ranks.map((rank, rankIndex) =>
