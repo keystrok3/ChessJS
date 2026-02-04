@@ -69,6 +69,13 @@ body {
   justify-items: center;
 }
 
+.board-shell {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 16px;
+  align-items: center;
+}
+
 .board-meta {
   width: 100%;
   display: flex;
@@ -159,6 +166,34 @@ body {
   box-shadow: 0 30px 70px rgba(5, 10, 12, 0.6);
   overflow: hidden;
   animation: rise-in 800ms ease both;
+}
+
+.captured-panel {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+}
+
+.captured-row {
+  display: grid;
+  grid-template-columns: repeat(8, min(6vw, 36px));
+  gap: 4px;
+}
+
+.captured-slot {
+  width: min(6vw, 36px);
+  height: min(6vw, 36px);
+  display: grid;
+  place-items: center;
+  background: rgba(12, 14, 18, 0.35);
+  border-radius: 8px;
+  border: 1px solid rgba(245, 239, 227, 0.12);
+}
+
+.captured-slot .piece {
+  width: 80%;
+  height: 80%;
+  filter: none;
 }
 
 .square {
@@ -321,6 +356,20 @@ body {
 @media (max-width: 640px) {
   :root {
     --square: min(12vw, 54px);
+  }
+
+  .board-shell {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .captured-row {
+    grid-template-columns: repeat(8, min(9vw, 34px));
+  }
+
+  .captured-slot {
+    width: min(9vw, 34px);
+    height: min(9vw, 34px);
   }
 
   .board-meta {

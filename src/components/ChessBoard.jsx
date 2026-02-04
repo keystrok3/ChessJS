@@ -1,11 +1,13 @@
 import { useState } from "react";
 import Square from "./Square.jsx";
+import Piece from "./Piece.jsx";
 import {
   applyMove,
   getPieceColor,
   getGameStatus,
   getLegalTargets,
   initialState,
+  initialPosition,
   isLegalMove
 } from "../engine/chess.js";
 
@@ -70,6 +72,54 @@ export default function ChessBoard() {
       return;
     }
     setMessage("Move applied.");
+  };
+
+  const countPieces = (board) =>
+    Object.values(board).reduce((acc, piece) => {
+      acc[piece] = (acc[piece] || 0) + 1;
+      return acc;
+    }, {});
+
+  const initialCounts = countPieces(initialPosition);
+  const currentCounts = countPieces(gameState.board);
+
+  const getCapturedSlots = (color) => {
+    const backRow = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+    const pawns = ["P", "P", "P", "P", "P", "P", "P", "P"];
+    const allSlots = [...backRow, ...pawns].map((type) => `${color}${type}`);
+    const remaining = { ...initialCounts };
+    for (const [piece, count] of Object.entries(currentCounts)) {
+      remaining[piece] = Math.max(0, (remaining[piece] || 0) - count);
+    }
+    return allSlots.map((piece) => {
+      if (remaining[piece] > 0) {
+        remaining[piece] -= 1;
+        return piece;
+      }
+      return null;
+    });
+  };
+
+  const CapturedPanel = ({ color, side }) => {
+    const slots = getCapturedSlots(color);
+    return (
+      <div className={`captured-panel ${side}`} aria-label={`${color} captured`}>
+        <div className="captured-row back">
+          {slots.slice(0, 8).map((piece, idx) => (
+            <div key={`${side}-back-${idx}`} className="captured-slot">
+              {piece ? <Piece code={piece} /> : null}
+            </div>
+          ))}
+        </div>
+        <div className="captured-row pawns">
+          {slots.slice(8).map((piece, idx) => (
+            <div key={`${side}-pawn-${idx}`} className="captured-slot">
+              {piece ? <Piece code={piece} /> : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   };
 
   const pushSnapshot = () => {
@@ -262,31 +312,35 @@ export default function ChessBoard() {
       <div className="board-message" role="status" aria-live="polite">
         {message}
       </div>
-      <div className="board">
-        {ranks.map((rank, rankIndex) =>
-          files.map((file, fileIndex) => {
-            const squareId = `${file}${rank}`;
-            const isLight = (fileIndex + rankIndex) % 2 === 0;
-            return (
-              <Square
-                key={squareId}
-                id={squareId}
-                isLight={isLight}
-                pieceCode={gameState.board[squareId]}
-                isSelected={selectedSquare === squareId}
-                isLastMove={
-                  lastMove &&
-                  (lastMove.from === squareId || lastMove.to === squareId)
-                }
-                isLegalTarget={legalTargets.includes(squareId)}
-                onClick={handleSquareClick}
-                onPointerDown={handlePointerDown}
-                onPointerEnter={handlePointerEnter}
-                onPointerUp={handlePointerUp}
-              />
-            );
-          })
-        )}
+      <div className="board-shell">
+        <CapturedPanel color="b" side="left" />
+        <div className="board">
+          {ranks.map((rank, rankIndex) =>
+            files.map((file, fileIndex) => {
+              const squareId = `${file}${rank}`;
+              const isLight = (fileIndex + rankIndex) % 2 === 0;
+              return (
+                <Square
+                  key={squareId}
+                  id={squareId}
+                  isLight={isLight}
+                  pieceCode={gameState.board[squareId]}
+                  isSelected={selectedSquare === squareId}
+                  isLastMove={
+                    lastMove &&
+                    (lastMove.from === squareId || lastMove.to === squareId)
+                  }
+                  isLegalTarget={legalTargets.includes(squareId)}
+                  onClick={handleSquareClick}
+                  onPointerDown={handlePointerDown}
+                  onPointerEnter={handlePointerEnter}
+                  onPointerUp={handlePointerUp}
+                />
+              );
+            })
+          )}
+        </div>
+        <CapturedPanel color="w" side="right" />
       </div>
       {pendingPromotion ? (
         <div className="promotion-overlay" role="dialog" aria-modal="true">
