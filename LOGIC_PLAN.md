@@ -1,17 +1,17 @@
 # Chess Logic Plan (Staged)
 
-## Stage 1: Board State + Move Input
-- Represent board state in JS (e.g., 8x8 array or map keyed by algebraic squares).
-- Add turn tracking (`"w" | "b"`).
-- Add click-to-select and click-to-move UX.
-- Implement basic move application (no validation yet).
-- Highlight selected square and last move.
+## Stage 1: Board State + Move Input (Done)
+- Represent board state in JS (e.g., 8x8 array or map keyed by algebraic squares). (Done)
+- Add turn tracking (`"w" | "b"`). (Done)
+- Add click-to-select and click-to-move UX. (Done)
+- Implement basic move application (no validation yet). (Done)
+- Highlight selected square and last move. (Done)
 
-## Stage 2: Basic Move Rules
-- Validate moves by piece type (king, queen, rook, bishop, knight, pawn).
-- Enforce board bounds, occupancy, and captures.
-- Prevent moving opponent pieces.
-- Disallow moving into check (basic check detection).
+## Stage 2: Basic Move Rules (Done)
+- Validate moves by piece type (king, queen, rook, bishop, knight, pawn). (Done)
+- Enforce board bounds, occupancy, and captures. (Done)
+- Prevent moving opponent pieces. (Done)
+- Disallow moving into check (basic check detection). (Done)
 
 ## Stage 3: Special Moves
 - Castling (incl. rights tracking and path safety checks).
