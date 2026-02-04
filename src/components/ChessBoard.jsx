@@ -3,6 +3,7 @@ import Square from "./Square.jsx";
 import {
   applyMove,
   getPieceColor,
+  getGameStatus,
   getLegalTargets,
   initialState,
   isLegalMove
@@ -25,9 +26,39 @@ export default function ChessBoard() {
     : [];
 
   const turn = gameState.turn;
+  const gameStatus = getGameStatus(gameState);
+  const isGameOver =
+    gameStatus.status === "checkmate" || gameStatus.status === "stalemate";
+  const statusLabel =
+    gameStatus.status === "checkmate"
+      ? `Checkmate (${gameStatus.winner === "w" ? "White" : "Black"} wins)`
+      : gameStatus.status === "stalemate"
+      ? "Stalemate"
+      : gameStatus.status === "check"
+      ? "Check"
+      : "In play";
+
+  const updateMessageForState = (nextState) => {
+    const nextStatus = getGameStatus(nextState);
+    if (nextStatus.status === "checkmate") {
+      setMessage(
+        `Checkmate. ${nextStatus.winner === "w" ? "White" : "Black"} wins.`
+      );
+      return;
+    }
+    if (nextStatus.status === "stalemate") {
+      setMessage("Stalemate. Draw.");
+      return;
+    }
+    if (nextStatus.status === "check") {
+      setMessage("Check.");
+      return;
+    }
+    setMessage("Move applied.");
+  };
 
   const handleSquareClick = (squareId) => {
-    if (pendingPromotion) return;
+    if (pendingPromotion || isGameOver) return;
     const piece = gameState.board[squareId];
     const pieceColor = getPieceColor(piece);
 
@@ -68,7 +99,7 @@ export default function ChessBoard() {
         setGameState(next);
         setLastMove({ from: selectedSquare, to: squareId });
         setSelectedSquare(null);
-        setMessage("Move applied.");
+        updateMessageForState(next);
       }
       return;
     }
@@ -86,7 +117,7 @@ export default function ChessBoard() {
   };
 
   const handlePointerDown = (event, squareId) => {
-    if (pendingPromotion) return;
+    if (pendingPromotion || isGameOver) return;
     const piece = gameState.board[squareId];
     const pieceColor = getPieceColor(piece);
     if (pieceColor !== turn) return;
@@ -99,7 +130,7 @@ export default function ChessBoard() {
   };
 
   const handlePointerEnter = (squareId) => {
-    if (!dragFrom) return;
+    if (!dragFrom || isGameOver) return;
     setDragOver(squareId);
   };
 
@@ -133,7 +164,7 @@ export default function ChessBoard() {
       setGameState(next);
       setLastMove({ from: dragFrom, to: target });
       setSelectedSquare(null);
-      setMessage("Move applied.");
+      updateMessageForState(next);
     }
     setDragFrom(null);
     setDragOver(null);
@@ -151,7 +182,7 @@ export default function ChessBoard() {
     setLastMove({ from: pendingPromotion.from, to: pendingPromotion.to });
     setSelectedSquare(null);
     setPendingPromotion(null);
-    setMessage("Promotion complete.");
+    updateMessageForState(next);
   };
 
   return (
@@ -167,6 +198,9 @@ export default function ChessBoard() {
         ) : (
           <span className="board-last">Last move: —</span>
         )}
+      </div>
+      <div className={`board-status ${gameStatus.status}`}>
+        Status: {statusLabel}
       </div>
       <div className="board-message" role="status" aria-live="polite">
         {message}

@@ -353,3 +353,39 @@ export function getLegalTargets(state, from) {
   }
   return targets;
 }
+
+export function getAllLegalMoves(state) {
+  const moves = [];
+  for (const [square, piece] of Object.entries(state.board)) {
+    if (getPieceColor(piece) !== state.turn) continue;
+    const targets = getLegalTargets(state, square);
+    for (const to of targets) {
+      moves.push({ from: square, to });
+    }
+  }
+  return moves;
+}
+
+export function isInCheck(state, color = state.turn) {
+  const kingSquare = findKingSquare(state.board, color);
+  if (!kingSquare) return false;
+  const opponent = color === "w" ? "b" : "w";
+  return isSquareAttacked(state.board, kingSquare, opponent);
+}
+
+export function getGameStatus(state) {
+  const inCheck = isInCheck(state, state.turn);
+  const moves = getAllLegalMoves(state);
+  if (moves.length === 0) {
+    if (inCheck) {
+      return {
+        status: "checkmate",
+        winner: state.turn === "w" ? "b" : "w"
+      };
+    }
+    return { status: "stalemate" };
+  }
+
+  if (inCheck) return { status: "check" };
+  return { status: "playing" };
+}

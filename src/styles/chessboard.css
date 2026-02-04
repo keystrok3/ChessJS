@@ -96,6 +96,31 @@ body {
   animation: fade-in 350ms ease both;
 }
 
+.board-status {
+  width: 100%;
+  max-width: calc(var(--square) * 8);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #f5efe3;
+  background: rgba(50, 40, 28, 0.4);
+  border: 1px solid rgba(245, 239, 227, 0.25);
+  text-align: center;
+}
+
+.board-status.check {
+  border-color: rgba(240, 180, 90, 0.7);
+  color: #f6e4c6;
+}
+
+.board-status.checkmate,
+.board-status.stalemate {
+  border-color: rgba(220, 120, 120, 0.7);
+  color: #ffe6e6;
+}
+
 .board-turn {
   font-weight: 700;
 }
