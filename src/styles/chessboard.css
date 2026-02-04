@@ -72,7 +72,7 @@ body {
 
 .board-shell {
   display: grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: auto max-content auto;
   gap: 16px;
   align-items: center;
 }
@@ -171,14 +171,14 @@ body {
 
 .captured-panel {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   align-content: center;
   transform-origin: center;
 }
 
 .captured-row {
   display: grid;
-  grid-template-columns: repeat(8, var(--captured-square));
+  grid-template-columns: repeat(2, var(--captured-square));
   gap: 4px;
 }
 
