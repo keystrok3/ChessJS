@@ -297,64 +297,73 @@ export default function ChessBoard() {
   };
 
   return (
-    <section className="board-wrap" aria-label="Chess board">
-      <div className="board-meta">
-        <span className="board-turn">
-          Turn: {turn === "w" ? "White" : "Black"}
-        </span>
-        {lastMove ? (
-          <span className="board-last">
-            Last move: {lastMove.from} → {lastMove.to}
+    <section className="board-layout" aria-label="Chess board">
+      <aside className="board-controls">
+        <h2 className="controls-title">Match Controls</h2>
+        <div className="board-meta">
+          <span className="board-turn">
+            Turn: {turn === "w" ? "White" : "Black"}
           </span>
-        ) : (
-          <span className="board-last">Last move: —</span>
-        )}
-      </div>
-      <div className={`board-status ${gameStatus.status}`}>
-        Status: {statusLabel}
-      </div>
-      <div className="board-actions">
-        <button
-          type="button"
-          className="undo-button"
-          onClick={handleUndo}
-          disabled={stateStack.length === 0 || pendingPromotion || isGameOver}
-        >
-          Undo Last Move
-        </button>
-      </div>
-      <div className="board-message" role="status" aria-live="polite">
-        {message}
-      </div>
-      <div className="board-shell">
-        <CapturedPanel color="b" side="left" />
-        <div className="board">
-          {ranks.map((rank, rankIndex) =>
-            files.map((file, fileIndex) => {
-              const squareId = `${file}${rank}`;
-              const isLight = (fileIndex + rankIndex) % 2 === 0;
-              return (
-                <Square
-                  key={squareId}
-                  id={squareId}
-                  isLight={isLight}
-                  pieceCode={gameState.board[squareId]}
-                  isSelected={selectedSquare === squareId}
-                  isLastMove={
-                    lastMove &&
-                    (lastMove.from === squareId || lastMove.to === squareId)
-                  }
-                  isLegalTarget={legalTargets.includes(squareId)}
-                  onClick={handleSquareClick}
-                  onPointerDown={handlePointerDown}
-                  onPointerEnter={handlePointerEnter}
-                  onPointerUp={handlePointerUp}
-                />
-              );
-            })
+          {lastMove ? (
+            <span className="board-last">
+              Last move: {lastMove.from} → {lastMove.to}
+            </span>
+          ) : (
+            <span className="board-last">Last move: —</span>
           )}
         </div>
-        <CapturedPanel color="w" side="right" />
+        <div className={`board-status ${gameStatus.status}`}>
+          Status: {statusLabel}
+        </div>
+        <div className="board-actions">
+          <button
+            type="button"
+            className="undo-button"
+            onClick={handleUndo}
+            disabled={stateStack.length === 0 || pendingPromotion || isGameOver}
+          >
+            Undo Last Move
+          </button>
+        </div>
+        <div className="board-message" role="status" aria-live="polite">
+          {message}
+        </div>
+      </aside>
+      <div className="board-wrap">
+        <div className="board-shell">
+          <CapturedPanel color="b" side="left" />
+          <div className="board">
+            {ranks.map((rank, rankIndex) =>
+              files.map((file, fileIndex) => {
+                const squareId = `${file}${rank}`;
+                const isLight = (fileIndex + rankIndex) % 2 === 0;
+                return (
+                  <Square
+                    key={squareId}
+                    id={squareId}
+                    isLight={isLight}
+                    pieceCode={gameState.board[squareId]}
+                    isSelected={selectedSquare === squareId}
+                    isLastMove={
+                      lastMove &&
+                      (lastMove.from === squareId || lastMove.to === squareId)
+                    }
+                    isLegalTarget={legalTargets.includes(squareId)}
+                    onClick={handleSquareClick}
+                    onPointerDown={handlePointerDown}
+                    onPointerEnter={handlePointerEnter}
+                    onPointerUp={handlePointerUp}
+                  />
+                );
+              })
+            )}
+          </div>
+          <CapturedPanel color="w" side="right" />
+        </div>
+        <div className="board-footer">
+          <span className="board-label">Files a–h</span>
+          <span className="board-label">Ranks 1–8</span>
+        </div>
       </div>
       {pendingPromotion ? (
         <div className="promotion-overlay" role="dialog" aria-modal="true">
@@ -382,10 +391,6 @@ export default function ChessBoard() {
           </div>
         </div>
       ) : null}
-      <div className="board-footer">
-        <span className="board-label">Files a–h</span>
-        <span className="board-label">Ranks 1–8</span>
-      </div>
     </section>
   );
 }

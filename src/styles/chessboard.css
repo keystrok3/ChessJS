@@ -64,10 +64,37 @@ body {
   place-items: center;
 }
 
+.board-layout {
+  width: 100%;
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.board-controls {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(12, 14, 18, 0.45);
+  border: 1px solid rgba(245, 239, 227, 0.2);
+}
+
+.controls-title {
+  margin: 0;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+}
+
 .board-wrap {
   display: grid;
   gap: 12px;
   justify-items: center;
+  transform: scale(0.9);
+  transform-origin: top center;
 }
 
 .board-shell {
@@ -82,7 +109,6 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  max-width: calc(var(--square) * 8);
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.2em;
@@ -91,7 +117,6 @@ body {
 
 .board-message {
   width: 100%;
-  max-width: calc(var(--square) * 8);
   padding: 8px 12px;
   border-radius: 999px;
   font-size: 12px;
@@ -106,7 +131,6 @@ body {
 
 .board-actions {
   width: 100%;
-  max-width: calc(var(--square) * 8);
   display: flex;
   justify-content: center;
 }
@@ -130,7 +154,6 @@ body {
 
 .board-status {
   width: 100%;
-  max-width: calc(var(--square) * 8);
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 11px;
@@ -380,5 +403,15 @@ body {
   .board-footer {
     flex-direction: column;
     align-items: center;
+  }
+}
+
+@media (max-width: 900px) {
+  .board-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .board-wrap {
+    transform: scale(0.95);
   }
 }
