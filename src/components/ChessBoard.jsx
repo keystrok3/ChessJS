@@ -20,6 +20,7 @@ export default function ChessBoard() {
   const [dragFrom, setDragFrom] = useState(null);
   const [dragOver, setDragOver] = useState(null);
   const [pendingPromotion, setPendingPromotion] = useState(null);
+  const [moveHistory, setMoveHistory] = useState([]);
 
   const legalTargets = selectedSquare
     ? getLegalTargets(gameState, selectedSquare)
@@ -28,12 +29,16 @@ export default function ChessBoard() {
   const turn = gameState.turn;
   const gameStatus = getGameStatus(gameState);
   const isGameOver =
-    gameStatus.status === "checkmate" || gameStatus.status === "stalemate";
+    gameStatus.status === "checkmate" ||
+    gameStatus.status === "stalemate" ||
+    gameStatus.status === "draw";
   const statusLabel =
     gameStatus.status === "checkmate"
       ? `Checkmate (${gameStatus.winner === "w" ? "White" : "Black"} wins)`
       : gameStatus.status === "stalemate"
       ? "Stalemate"
+      : gameStatus.status === "draw"
+      ? `Draw (${gameStatus.reason})`
       : gameStatus.status === "check"
       ? "Check"
       : "In play";
@@ -50,11 +55,44 @@ export default function ChessBoard() {
       setMessage("Stalemate. Draw.");
       return;
     }
+    if (nextStatus.status === "draw") {
+      if (nextStatus.reason === "threefold") {
+        setMessage("Draw by threefold repetition.");
+      } else if (nextStatus.reason === "fifty-move") {
+        setMessage("Draw by 50-move rule.");
+      } else {
+        setMessage("Draw by insufficient material.");
+      }
+      return;
+    }
     if (nextStatus.status === "check") {
       setMessage("Check.");
       return;
     }
     setMessage("Move applied.");
+  };
+
+  const formatMove = (state, from, to, result, promotionChoice) => {
+    const piece = state.board[from];
+    const type = piece[1];
+    if (result.special === "castle-k") return "O-O";
+    if (result.special === "castle-q") return "O-O-O";
+
+    const capture = result.special === "en-passant" || state.board[to];
+    const pieceLetter = type === "P" ? "" : type;
+    const separator = capture ? "x" : "-";
+    let notation = `${pieceLetter}${from}${separator}${to}`;
+
+    if (result.promotion && promotionChoice) {
+      notation += `=${promotionChoice}`;
+    }
+
+    const next = applyMove(state, from, to, promotionChoice || "Q");
+    const nextStatus = getGameStatus(next);
+    if (nextStatus.status === "checkmate") notation += "#";
+    else if (nextStatus.status === "check") notation += "+";
+
+    return notation;
   };
 
   const handleSquareClick = (squareId) => {
@@ -92,13 +130,29 @@ export default function ChessBoard() {
       }
 
       if (result.promotion) {
-        setPendingPromotion({ from: selectedSquare, to: squareId, color: turn });
+        setPendingPromotion({
+          from: selectedSquare,
+          to: squareId,
+          color: turn,
+          result,
+          moveNumber: gameState.fullmoveNumber
+        });
         setMessage("Choose a promotion piece.");
       } else {
+        const notation = formatMove(
+          gameState,
+          selectedSquare,
+          squareId,
+          result
+        );
         const next = applyMove(gameState, selectedSquare, squareId);
         setGameState(next);
         setLastMove({ from: selectedSquare, to: squareId });
         setSelectedSquare(null);
+        setMoveHistory((prev) => [
+          ...prev,
+          { moveNumber: gameState.fullmoveNumber, color: turn, text: notation }
+        ]);
         updateMessageForState(next);
       }
       return;
@@ -157,13 +211,24 @@ export default function ChessBoard() {
     }
 
     if (result.promotion) {
-      setPendingPromotion({ from: dragFrom, to: target, color: turn });
+      setPendingPromotion({
+        from: dragFrom,
+        to: target,
+        color: turn,
+        result,
+        moveNumber: gameState.fullmoveNumber
+      });
       setMessage("Choose a promotion piece.");
     } else {
+      const notation = formatMove(gameState, dragFrom, target, result);
       const next = applyMove(gameState, dragFrom, target);
       setGameState(next);
       setLastMove({ from: dragFrom, to: target });
       setSelectedSquare(null);
+      setMoveHistory((prev) => [
+        ...prev,
+        { moveNumber: gameState.fullmoveNumber, color: turn, text: notation }
+      ]);
       updateMessageForState(next);
     }
     setDragFrom(null);
@@ -172,6 +237,13 @@ export default function ChessBoard() {
 
   const handlePromotionChoice = (choice) => {
     if (!pendingPromotion) return;
+    const notation = formatMove(
+      gameState,
+      pendingPromotion.from,
+      pendingPromotion.to,
+      pendingPromotion.result,
+      choice
+    );
     const next = applyMove(
       gameState,
       pendingPromotion.from,
@@ -182,8 +254,30 @@ export default function ChessBoard() {
     setLastMove({ from: pendingPromotion.from, to: pendingPromotion.to });
     setSelectedSquare(null);
     setPendingPromotion(null);
+    setMoveHistory((prev) => [
+      ...prev,
+      {
+        moveNumber: pendingPromotion.moveNumber,
+        color: pendingPromotion.color,
+        text: notation
+      }
+    ]);
     updateMessageForState(next);
   };
+
+  const historyRows = moveHistory.reduce((rows, entry) => {
+    const last = rows[rows.length - 1];
+    if (entry.color === "w" || !last || last.moveNumber !== entry.moveNumber) {
+      rows.push({
+        moveNumber: entry.moveNumber,
+        white: entry.color === "w" ? entry.text : "—",
+        black: entry.color === "b" ? entry.text : "—"
+      });
+    } else {
+      last.black = entry.text;
+    }
+    return rows;
+  }, []);
 
   return (
     <section className="board-wrap" aria-label="Chess board">
@@ -260,6 +354,22 @@ export default function ChessBoard() {
       <div className="board-footer">
         <span className="board-label">Files a–h</span>
         <span className="board-label">Ranks 1–8</span>
+      </div>
+      <div className="history">
+        <h3>Move History</h3>
+        {historyRows.length === 0 ? (
+          <p className="history-empty">No moves yet.</p>
+        ) : (
+          <div className="history-rows">
+            {historyRows.map((row) => (
+              <div key={row.moveNumber} className="history-row">
+                <span className="history-number">{row.moveNumber}.</span>
+                <span className="history-move">{row.white}</span>
+                <span className="history-move">{row.black}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
