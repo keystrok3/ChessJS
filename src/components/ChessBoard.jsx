@@ -20,7 +20,7 @@ export default function ChessBoard() {
   const [dragFrom, setDragFrom] = useState(null);
   const [dragOver, setDragOver] = useState(null);
   const [pendingPromotion, setPendingPromotion] = useState(null);
-  const [moveHistory, setMoveHistory] = useState([]);
+  const [stateStack, setStateStack] = useState([]);
 
   const legalTargets = selectedSquare
     ? getLegalTargets(gameState, selectedSquare)
@@ -72,29 +72,25 @@ export default function ChessBoard() {
     setMessage("Move applied.");
   };
 
-  const formatMove = (state, from, to, result, promotionChoice) => {
-    // Simple algebraic-ish notation for history (not full SAN).
-    const piece = state.board[from];
-    const type = piece[1];
-    if (result.special === "castle-k") return "O-O";
-    if (result.special === "castle-q") return "O-O-O";
+  const pushSnapshot = () => {
+    setStateStack((prev) => [
+      ...prev,
+      {
+        gameState,
+        lastMove
+      }
+    ]);
+  };
 
-    const capture = result.special === "en-passant" || state.board[to];
-    const pieceLetter = type === "P" ? "" : type;
-    const separator = capture ? "x" : "-";
-    let notation = `${pieceLetter}${from}${separator}${to}`;
-
-    if (result.promotion && promotionChoice) {
-      notation += `=${promotionChoice}`;
-    }
-
-    // Evaluate check/checkmate after the move for suffix.
-    const next = applyMove(state, from, to, promotionChoice || "Q");
-    const nextStatus = getGameStatus(next);
-    if (nextStatus.status === "checkmate") notation += "#";
-    else if (nextStatus.status === "check") notation += "+";
-
-    return notation;
+  const handleUndo = () => {
+    if (stateStack.length === 0) return;
+    const prev = stateStack[stateStack.length - 1];
+    setStateStack((stack) => stack.slice(0, -1));
+    setGameState(prev.gameState);
+    setLastMove(prev.lastMove);
+    setSelectedSquare(null);
+    setPendingPromotion(null);
+    setMessage("Move undone.");
   };
 
   const handleSquareClick = (squareId) => {
@@ -135,26 +131,15 @@ export default function ChessBoard() {
         setPendingPromotion({
           from: selectedSquare,
           to: squareId,
-          color: turn,
-          result,
-          moveNumber: gameState.fullmoveNumber
+          color: turn
         });
         setMessage("Choose a promotion piece.");
       } else {
-        const notation = formatMove(
-          gameState,
-          selectedSquare,
-          squareId,
-          result
-        );
+        pushSnapshot();
         const next = applyMove(gameState, selectedSquare, squareId);
         setGameState(next);
         setLastMove({ from: selectedSquare, to: squareId });
         setSelectedSquare(null);
-        setMoveHistory((prev) => [
-          ...prev,
-          { moveNumber: gameState.fullmoveNumber, color: turn, text: notation }
-        ]);
         updateMessageForState(next);
       }
       return;
@@ -191,7 +176,7 @@ export default function ChessBoard() {
   };
 
   const handlePointerUp = (squareId) => {
-    if (!dragFrom) return;
+    if (!dragFrom || isGameOver) return;
 
     const target = squareId ?? dragOver;
     const result = isLegalMove(gameState, dragFrom, target);
@@ -216,21 +201,15 @@ export default function ChessBoard() {
       setPendingPromotion({
         from: dragFrom,
         to: target,
-        color: turn,
-        result,
-        moveNumber: gameState.fullmoveNumber
+        color: turn
       });
       setMessage("Choose a promotion piece.");
     } else {
-      const notation = formatMove(gameState, dragFrom, target, result);
+      pushSnapshot();
       const next = applyMove(gameState, dragFrom, target);
       setGameState(next);
       setLastMove({ from: dragFrom, to: target });
       setSelectedSquare(null);
-      setMoveHistory((prev) => [
-        ...prev,
-        { moveNumber: gameState.fullmoveNumber, color: turn, text: notation }
-      ]);
       updateMessageForState(next);
     }
     setDragFrom(null);
@@ -239,13 +218,7 @@ export default function ChessBoard() {
 
   const handlePromotionChoice = (choice) => {
     if (!pendingPromotion) return;
-    const notation = formatMove(
-      gameState,
-      pendingPromotion.from,
-      pendingPromotion.to,
-      pendingPromotion.result,
-      choice
-    );
+    pushSnapshot();
     const next = applyMove(
       gameState,
       pendingPromotion.from,
@@ -256,31 +229,8 @@ export default function ChessBoard() {
     setLastMove({ from: pendingPromotion.from, to: pendingPromotion.to });
     setSelectedSquare(null);
     setPendingPromotion(null);
-    setMoveHistory((prev) => [
-      ...prev,
-      {
-        moveNumber: pendingPromotion.moveNumber,
-        color: pendingPromotion.color,
-        text: notation
-      }
-    ]);
     updateMessageForState(next);
   };
-
-  const historyRows = moveHistory.reduce((rows, entry) => {
-    // Group moves by fullmove number for compact display.
-    const last = rows[rows.length - 1];
-    if (entry.color === "w" || !last || last.moveNumber !== entry.moveNumber) {
-      rows.push({
-        moveNumber: entry.moveNumber,
-        white: entry.color === "w" ? entry.text : "—",
-        black: entry.color === "b" ? entry.text : "—"
-      });
-    } else {
-      last.black = entry.text;
-    }
-    return rows;
-  }, []);
 
   return (
     <section className="board-wrap" aria-label="Chess board">
@@ -298,6 +248,16 @@ export default function ChessBoard() {
       </div>
       <div className={`board-status ${gameStatus.status}`}>
         Status: {statusLabel}
+      </div>
+      <div className="board-actions">
+        <button
+          type="button"
+          className="undo-button"
+          onClick={handleUndo}
+          disabled={stateStack.length === 0 || pendingPromotion || isGameOver}
+        >
+          Undo Last Move
+        </button>
       </div>
       <div className="board-message" role="status" aria-live="polite">
         {message}
@@ -357,22 +317,6 @@ export default function ChessBoard() {
       <div className="board-footer">
         <span className="board-label">Files a–h</span>
         <span className="board-label">Ranks 1–8</span>
-      </div>
-      <div className="history">
-        <h3>Move History</h3>
-        {historyRows.length === 0 ? (
-          <p className="history-empty">No moves yet.</p>
-        ) : (
-          <div className="history-rows">
-            {historyRows.map((row) => (
-              <div key={row.moveNumber} className="history-row">
-                <span className="history-number">{row.moveNumber}.</span>
-                <span className="history-move">{row.white}</span>
-                <span className="history-move">{row.black}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </section>
   );
