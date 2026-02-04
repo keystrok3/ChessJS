@@ -3,6 +3,7 @@ import { findKingSquare, isSquareAttacked, isInsufficientMaterial } from "./boar
 import { getPositionKey } from "./constants.js";
 
 export function isInCheck(state, color = state.turn) {
+  // Check status for a given color.
   const kingSquare = findKingSquare(state.board, color);
   if (!kingSquare) return false;
   const opponent = color === "w" ? "b" : "w";

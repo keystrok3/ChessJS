@@ -1,5 +1,6 @@
 import { FILES, RANKS, coordsToSquare } from "./geometry.js";
 
+// Standard chess starting position, using "w"/"b" + piece letter.
 export const initialPosition = {
   a8: "bR", b8: "bN", c8: "bB", d8: "bQ", e8: "bK", f8: "bB", g8: "bN", h8: "bR", a7: "bP",
   b7: "bP", c7: "bP", d7: "bP", e7: "bP", f7: "bP", g7: "bP", h7: "bP", a2: "wP", b2: "wP",
@@ -41,6 +42,7 @@ export function getPositionKey(state) {
 }
 
 export const initialState = (() => {
+  // Initial game state including repetition tracking.
   const base = {
     board: initialPosition,
     turn: "w",

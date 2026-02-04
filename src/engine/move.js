@@ -3,6 +3,7 @@ import { isPathClear, isSquareAttacked, getPieceColor, findKingSquare } from "./
 import { coordsToSquare, squareToCoords, isOnBoard, FILES, RANKS } from "./geometry.js";
 
 function cloneCastling(castling) {
+  // Avoid mutating existing castling rights.
   return {
     w: { K: castling.w.K, Q: castling.w.Q },
     b: { K: castling.b.K, Q: castling.b.Q }
@@ -96,6 +97,7 @@ function applyMoveInternal(state, from, to, promotion = "Q") {
 }
 
 export function applyMove(state, from, to, promotion = "Q") {
+  // Applies a move and updates clocks + repetition history.
   const result = applyMoveInternal(state, from, to, promotion);
   const wasPawnMove = result.movedPiece[1] === "P";
   const nextHalfmove =
@@ -129,6 +131,7 @@ export function applyMove(state, from, to, promotion = "Q") {
 }
 
 export function isLegalMove(state, from, to) {
+  // Full legality check including self-check prevention.
   const { board, turn, castling, enPassant } = state;
   if (from === to) return { legal: false, reason: "same-square" };
 
@@ -250,6 +253,7 @@ export function isLegalMove(state, from, to) {
 }
 
 export function getLegalTargets(state, from) {
+  // All legal destinations for a given origin square.
   if (!from) return [];
   const targets = [];
   for (const file of FILES) {
