@@ -3,6 +3,7 @@ import Square from "./Square.jsx";
 import {
   applyMove,
   getPieceColor,
+  getLegalTargets,
   initialPosition,
   isLegalMove
 } from "../engine/chess.js";
@@ -16,6 +17,12 @@ export default function ChessBoard() {
   const [lastMove, setLastMove] = useState(null);
   const [turn, setTurn] = useState("w");
   const [message, setMessage] = useState("Select a piece to begin.");
+  const [dragFrom, setDragFrom] = useState(null);
+  const [dragOver, setDragOver] = useState(null);
+
+  const legalTargets = selectedSquare
+    ? getLegalTargets(position, selectedSquare, turn)
+    : [];
 
   const handleSquareClick = (squareId) => {
     const piece = position[squareId];
@@ -62,11 +69,62 @@ export default function ChessBoard() {
     if (pieceColor === turn) {
       setSelectedSquare(squareId);
       setMessage("Piece selected.");
+      setDragFrom(null);
+      setDragOver(null);
     } else if (piece) {
       setMessage("That piece is not yours.");
     } else {
       setMessage("Select a piece to move.");
     }
+  };
+
+  const handlePointerDown = (event, squareId) => {
+    const piece = position[squareId];
+    const pieceColor = getPieceColor(piece);
+    if (pieceColor !== turn) return;
+
+    event.preventDefault();
+    setSelectedSquare(squareId);
+    setDragFrom(squareId);
+    setDragOver(squareId);
+    setMessage("Dragging piece...");
+  };
+
+  const handlePointerEnter = (squareId) => {
+    if (!dragFrom) return;
+    setDragOver(squareId);
+  };
+
+  const handlePointerUp = (squareId) => {
+    if (!dragFrom) return;
+
+    const target = squareId ?? dragOver;
+    const result = isLegalMove(position, dragFrom, target, turn);
+    if (!result.legal) {
+      const reasons = {
+        "same-square": "Choose a different square.",
+        "no-piece": "No piece on that square.",
+        "wrong-color": "That piece is not yours.",
+        "own-piece": "You cannot capture your own piece.",
+        "off-board": "That move is off the board.",
+        "illegal-move": "That piece cannot move there.",
+        "in-check": "That move leaves your king in check.",
+        "no-king": "King missing. Invalid position."
+      };
+      setMessage(reasons[result.reason] ?? "Illegal move.");
+      setDragFrom(null);
+      setDragOver(null);
+      return;
+    }
+
+    const next = applyMove(position, dragFrom, target);
+    setPosition(next);
+    setLastMove({ from: dragFrom, to: target });
+    setSelectedSquare(null);
+    setTurn((prev) => (prev === "w" ? "b" : "w"));
+    setMessage("Move applied.");
+    setDragFrom(null);
+    setDragOver(null);
   };
 
   return (
@@ -102,7 +160,11 @@ export default function ChessBoard() {
                   lastMove &&
                   (lastMove.from === squareId || lastMove.to === squareId)
                 }
+                isLegalTarget={legalTargets.includes(squareId)}
                 onClick={handleSquareClick}
+                onPointerDown={handlePointerDown}
+                onPointerEnter={handlePointerEnter}
+                onPointerUp={handlePointerUp}
               />
             );
           })

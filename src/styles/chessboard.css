@@ -147,6 +147,20 @@ body {
   box-shadow: inset 0 0 0 3px #f6d58e, inset 0 0 0 6px rgba(178, 226, 255, 0.8);
 }
 
+.square.legal-target::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(210, 169, 94, 0.7);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+
+.square.legal-target:hover {
+  transform: scale(1.02);
+}
+
 .square .coord {
   position: absolute;
   bottom: 6px;

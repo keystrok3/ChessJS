@@ -196,3 +196,16 @@ export function isSquareAttacked(board, targetSquare, byColor) {
 
   return false;
 }
+
+export function getLegalTargets(board, from, turn) {
+  if (!from) return [];
+  const targets = [];
+  for (const file of FILES) {
+    for (const rank of RANKS) {
+      const to = `${file}${rank}`;
+      const result = isLegalMove(board, from, to, turn);
+      if (result.legal) targets.push(to);
+    }
+  }
+  return targets;
+}

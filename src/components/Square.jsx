@@ -6,13 +6,18 @@ export default function Square({
   pieceCode,
   isSelected,
   isLastMove,
-  onClick
+  isLegalTarget,
+  onClick,
+  onPointerDown,
+  onPointerEnter,
+  onPointerUp
 }) {
   const classes = [
     "square",
     isLight ? "light" : "dark",
     isSelected ? "selected" : "",
-    isLastMove ? "last-move" : ""
+    isLastMove ? "last-move" : "",
+    isLegalTarget ? "legal-target" : ""
   ]
     .filter(Boolean)
     .join(" ");
@@ -26,6 +31,9 @@ export default function Square({
       data-square={id}
       aria-label={label}
       onClick={() => onClick(id)}
+      onPointerDown={(event) => onPointerDown(event, id)}
+      onPointerEnter={() => onPointerEnter(id)}
+      onPointerUp={() => onPointerUp(id)}
     >
       <Piece code={pieceCode} />
       <span className="coord">{id}</span>
