@@ -37,6 +37,7 @@ export const initialPosition = {
 };
 
 export function getPositionKey(state) {
+  // FEN-like key used for threefold repetition (piece placement + side + rights + en passant).
   let rows = [];
   for (let y = 7; y >= 0; y -= 1) {
     let row = "";
@@ -108,6 +109,7 @@ function isOnBoard(x, y) {
 }
 
 function isPathClear(board, from, to) {
+  // Sliding pieces need an unobstructed line between start and target.
   const fromCoords = squareToCoords(from);
   const toCoords = squareToCoords(to);
   const dx = Math.sign(toCoords.x - fromCoords.x);
@@ -133,6 +135,7 @@ function cloneCastling(castling) {
 }
 
 function applyMoveInternal(state, from, to, promotion = "Q") {
+  // Core move application without history/clock side effects.
   const { board, turn, castling, enPassant } = state;
   const nextBoard = { ...board };
   const movingPiece = nextBoard[from];
@@ -148,6 +151,7 @@ function applyMoveInternal(state, from, to, promotion = "Q") {
   const toCoords = squareToCoords(to);
 
   if (pieceType === "P") {
+    // Pawns: handle double push, en passant capture, and promotion.
     const dir = movingColor === "w" ? 1 : -1;
     const doubleMove = Math.abs(toCoords.y - fromCoords.y) === 2;
 
@@ -170,6 +174,7 @@ function applyMoveInternal(state, from, to, promotion = "Q") {
       nextBoard[to] = movingPiece;
     }
   } else if (pieceType === "K") {
+    // King: handle castling rook moves and castling rights removal.
     nextBoard[to] = movingPiece;
     nextCastling[movingColor].K = false;
     nextCastling[movingColor].Q = false;
@@ -304,6 +309,7 @@ export function isLegalMove(state, from, to) {
     if (adx <= 1 && ady <= 1) ok = true;
     const isCastleAttempt = dy === 0 && adx === 2;
     if (isCastleAttempt) {
+      // Castling requires empty path and no squares in check.
       const isWhite = turn === "w";
       const homeRank = isWhite ? 0 : 7;
       const kingFrom = coordsToSquare(4, homeRank);
@@ -436,6 +442,7 @@ export function getLegalTargets(state, from) {
 }
 
 export function getAllLegalMoves(state) {
+  // Enumerate legal moves for side to move (used for checkmate/stalemate).
   const moves = [];
   for (const [square, piece] of Object.entries(state.board)) {
     if (getPieceColor(piece) !== state.turn) continue;
@@ -455,6 +462,7 @@ export function isInCheck(state, color = state.turn) {
 }
 
 export function getGameStatus(state) {
+  // Order matters: terminal states first, then draw conditions, then check.
   const inCheck = isInCheck(state, state.turn);
   const moves = getAllLegalMoves(state);
   const repetitionCount = state.repetition?.[getPositionKey(state)] || 0;

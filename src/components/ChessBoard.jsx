@@ -73,6 +73,7 @@ export default function ChessBoard() {
   };
 
   const formatMove = (state, from, to, result, promotionChoice) => {
+    // Simple algebraic-ish notation for history (not full SAN).
     const piece = state.board[from];
     const type = piece[1];
     if (result.special === "castle-k") return "O-O";
@@ -87,6 +88,7 @@ export default function ChessBoard() {
       notation += `=${promotionChoice}`;
     }
 
+    // Evaluate check/checkmate after the move for suffix.
     const next = applyMove(state, from, to, promotionChoice || "Q");
     const nextStatus = getGameStatus(next);
     if (nextStatus.status === "checkmate") notation += "#";
@@ -266,6 +268,7 @@ export default function ChessBoard() {
   };
 
   const historyRows = moveHistory.reduce((rows, entry) => {
+    // Group moves by fullmove number for compact display.
     const last = rows[rows.length - 1];
     if (entry.color === "w" || !last || last.moveNumber !== entry.moveNumber) {
       rows.push({
