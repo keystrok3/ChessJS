@@ -18,11 +18,11 @@
 - En passant (track last double pawn move). (Done)
 - Pawn promotion (UI prompt + replacement). (Done)
 
-## Stage 4: Game State
-- Check, checkmate, stalemate detection.
-- Draw rules: threefold repetition (position history), 50‑move rule.
-- Insufficient material detection.
-- Move history list (SAN or simple notation).
+## Stage 4: Game State (Done)
+- Check, checkmate, stalemate detection. (Done)
+- Draw rules: threefold repetition (position history), 50‑move rule. (Done)
+- Insufficient material detection. (Done)
+- Move history list (SAN or simple notation). (Done)
 
 ## Stage 5: UX + Utilities
 - Legal move highlights.
