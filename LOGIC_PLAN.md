@@ -13,10 +13,10 @@
 - Prevent moving opponent pieces. (Done)
 - Disallow moving into check (basic check detection). (Done)
 
-## Stage 3: Special Moves
-- Castling (incl. rights tracking and path safety checks).
-- En passant (track last double pawn move).
-- Pawn promotion (UI prompt + replacement).
+## Stage 3: Special Moves (Done)
+- Castling (incl. rights tracking and path safety checks). (Done)
+- En passant (track last double pawn move). (Done)
+- Pawn promotion (UI prompt + replacement). (Done)
 
 ## Stage 4: Game State
 - Check, checkmate, stalemate detection.
