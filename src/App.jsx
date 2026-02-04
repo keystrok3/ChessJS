@@ -5,11 +5,11 @@ export default function App() {
     <div className="app">
       <header className="hero">
         <div>
-          <p className="eyebrow">Chess Board</p>
+          {/* <p className="eyebrow">Chess Board</p>
           <h1>Classic Board, Clean UI</h1>
           <p className="lede">
             Presentational board with SVG pieces. Logic can be added later.
-          </p>
+          </p> */}
         </div>
       </header>
       <main className="stage">
