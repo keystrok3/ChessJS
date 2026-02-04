@@ -1,6 +1,7 @@
 import { FILES, RANKS, coordsToSquare } from "./geometry.js";
 
 // Standard chess starting position, using "w"/"b" + piece letter.
+/** @type {Record<string, string>} */
 export const initialPosition = {
   a8: "bR", b8: "bN", c8: "bB", d8: "bQ", e8: "bK", f8: "bB", g8: "bN", h8: "bR", a7: "bP",
   b7: "bP", c7: "bP", d7: "bP", e7: "bP", f7: "bP", g7: "bP", h7: "bP", a2: "wP", b2: "wP",
@@ -8,6 +9,11 @@ export const initialPosition = {
   d1: "wQ", e1: "wK", f1: "wB", g1: "wN", h1: "wR"
 };
 
+/**
+ * Compute a stable position key for repetition tracking.
+ * @param {import("./types.js").ChessState} state
+ * @returns {string}
+ */
 export function getPositionKey(state) {
   // FEN-like key used for threefold repetition (piece placement + side + rights + en passant).
   let rows = [];
@@ -41,6 +47,7 @@ export function getPositionKey(state) {
   return `${rows.join("/")}|${state.turn}|${castling}|${enPassant}`;
 }
 
+/** @type {import("./types.js").ChessState} */
 export const initialState = (() => {
   // Initial game state including repetition tracking.
   const base = {

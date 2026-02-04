@@ -15,21 +15,25 @@ state, and math stay testable and avoid circular imports.
   - Move legality and application (including special moves and clocks).
 - `status.js`
   - Game status evaluation (check, mate, stalemate, draw conditions).
+- `types.js`
+  - Shared JSDoc typedefs used across modules.
 - `chess.js`
   - Barrel export that exposes the engine API to the UI.
 
 ## Data Model (State)
+Type alias used in JSDoc across modules (see `types.js`):
 ```
-{
-  board: { [square]: "wP" | "bK" | ... },
-  turn: "w" | "b",
-  castling: { w: { K: bool, Q: bool }, b: { K: bool, Q: bool } },
-  enPassant: "e3" | null,
-  halfmoveClock: number,
-  fullmoveNumber: number,
-  history: string[],
-  repetition: { [positionKey]: number }
-}
+/**
+ * @typedef {Object} ChessState
+ * @property {Record<string, string>} board
+ * @property {"w"|"b"} turn
+ * @property {{w:{K:boolean,Q:boolean}, b:{K:boolean,Q:boolean}}} castling
+ * @property {string|null} enPassant
+ * @property {number} halfmoveClock
+ * @property {number} fullmoveNumber
+ * @property {string[]} history
+ * @property {Record<string, number>} repetition
+ */
 ```
 
 ## Design Notes

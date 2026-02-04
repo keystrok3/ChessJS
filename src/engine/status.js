@@ -2,6 +2,11 @@ import { getAllLegalMoves } from "./move.js";
 import { findKingSquare, isSquareAttacked, isInsufficientMaterial } from "./board.js";
 import { getPositionKey } from "./constants.js";
 
+/**
+ * @param {import("./types.js").ChessState} state
+ * @param {"w"|"b"} [color]
+ * @returns {boolean}
+ */
 export function isInCheck(state, color = state.turn) {
   // Check status for a given color.
   const kingSquare = findKingSquare(state.board, color);
@@ -10,6 +15,10 @@ export function isInCheck(state, color = state.turn) {
   return isSquareAttacked(state.board, kingSquare, opponent);
 }
 
+/**
+ * @param {import("./types.js").ChessState} state
+ * @returns {{status:string, winner?:string, reason?:string}}
+ */
 export function getGameStatus(state) {
   // Order matters: terminal states first, then draw conditions, then check.
   const inCheck = isInCheck(state, state.turn);

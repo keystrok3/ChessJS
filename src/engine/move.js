@@ -10,6 +10,13 @@ function cloneCastling(castling) {
   };
 }
 
+/**
+ * Internal move application without history/clock side effects.
+ * @param {{board:Record<string,string>, turn:"w"|"b", castling:object, enPassant:string|null}} state
+ * @param {string} from
+ * @param {string} to
+ * @param {"Q"|"R"|"B"|"N"} [promotion]
+ */
 function applyMoveInternal(state, from, to, promotion = "Q") {
   // Core move application without history/clock side effects.
   const { board, turn, castling, enPassant } = state;
@@ -96,6 +103,14 @@ function applyMoveInternal(state, from, to, promotion = "Q") {
   };
 }
 
+/**
+ * Apply a legal move and update clocks + repetition.
+ * @param {import("./types.js").ChessState} state
+ * @param {string} from
+ * @param {string} to
+ * @param {"Q"|"R"|"B"|"N"} [promotion]
+ * @returns {import("./types.js").ChessState}
+ */
 export function applyMove(state, from, to, promotion = "Q") {
   // Applies a move and updates clocks + repetition history.
   const result = applyMoveInternal(state, from, to, promotion);
@@ -130,6 +145,13 @@ export function applyMove(state, from, to, promotion = "Q") {
   };
 }
 
+/**
+ * Validate move including special rules and self-check prevention.
+ * @param {import("./types.js").ChessState} state
+ * @param {string} from
+ * @param {string} to
+ * @returns {{legal:boolean, reason?:string, promotion?:boolean, special?:string}}
+ */
 export function isLegalMove(state, from, to) {
   // Full legality check including self-check prevention.
   const { board, turn, castling, enPassant } = state;
@@ -252,6 +274,11 @@ export function isLegalMove(state, from, to) {
   return { legal: true, promotion, special };
 }
 
+/**
+ * @param {import("./types.js").ChessState} state
+ * @param {string} from
+ * @returns {string[]}
+ */
 export function getLegalTargets(state, from) {
   // All legal destinations for a given origin square.
   if (!from) return [];
@@ -266,6 +293,10 @@ export function getLegalTargets(state, from) {
   return targets;
 }
 
+/**
+ * @param {import("./types.js").ChessState} state
+ * @returns {Array<{from:string,to:string}>}
+ */
 export function getAllLegalMoves(state) {
   // Enumerate legal moves for side to move (used for checkmate/stalemate).
   const moves = [];

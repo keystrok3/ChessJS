@@ -1,10 +1,19 @@
 import { coordsToSquare, squareToCoords } from "./geometry.js";
 
+/**
+ * @param {string|null|undefined} pieceCode
+ * @returns {"w"|"b"|null}
+ */
 export function getPieceColor(pieceCode) {
   // Piece code is like "wP" or "bK".
   return pieceCode ? pieceCode[0] : null;
 }
 
+/**
+ * @param {Record<string, string>} board
+ * @param {"w"|"b"} color
+ * @returns {string|undefined}
+ */
 export function findKingSquare(board, color) {
   // Locate king for check detection.
   const kingCode = `${color}K`;
@@ -30,6 +39,12 @@ function isPathClear(board, from, to) {
   return true;
 }
 
+/**
+ * @param {Record<string, string>} board
+ * @param {string} targetSquare
+ * @param {"w"|"b"} byColor
+ * @returns {boolean}
+ */
 export function isSquareAttacked(board, targetSquare, byColor) {
   // Attack detection ignores pin/king safety; used for check logic.
   const { x: tx, y: ty } = squareToCoords(targetSquare);
@@ -81,6 +96,10 @@ export function isSquareAttacked(board, targetSquare, byColor) {
   return false;
 }
 
+/**
+ * @param {Record<string, string>} board
+ * @returns {boolean}
+ */
 export function isInsufficientMaterial(board) {
   // Standard insufficient material cases (K vs K, K+minor vs K, K+B vs K+B same color).
   const pieces = Object.values(board);
