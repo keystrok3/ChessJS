@@ -1,43 +1,14 @@
 import { useState } from "react";
 import Square from "./Square.jsx";
+import {
+  applyMove,
+  getPieceColor,
+  initialPosition,
+  isLegalMove
+} from "../engine/chess.js";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const ranks = [8, 7, 6, 5, 4, 3, 2, 1];
-
-const initialPosition = {
-  a8: "bR",
-  b8: "bN",
-  c8: "bB",
-  d8: "bQ",
-  e8: "bK",
-  f8: "bB",
-  g8: "bN",
-  h8: "bR",
-  a7: "bP",
-  b7: "bP",
-  c7: "bP",
-  d7: "bP",
-  e7: "bP",
-  f7: "bP",
-  g7: "bP",
-  h7: "bP",
-  a2: "wP",
-  b2: "wP",
-  c2: "wP",
-  d2: "wP",
-  e2: "wP",
-  f2: "wP",
-  g2: "wP",
-  h2: "wP",
-  a1: "wR",
-  b1: "wN",
-  c1: "wB",
-  d1: "wQ",
-  e1: "wK",
-  f1: "wB",
-  g1: "wN",
-  h1: "wR"
-};
 
 export default function ChessBoard() {
   const [position, setPosition] = useState(initialPosition);
@@ -47,6 +18,7 @@ export default function ChessBoard() {
 
   const handleSquareClick = (squareId) => {
     const piece = position[squareId];
+    const pieceColor = getPieceColor(piece);
 
     if (selectedSquare) {
       if (selectedSquare === squareId) {
@@ -54,25 +26,23 @@ export default function ChessBoard() {
         return;
       }
 
-      const movingPiece = position[selectedSquare];
-      if (!movingPiece) {
-        setSelectedSquare(null);
+      if (pieceColor === turn) {
+        setSelectedSquare(squareId);
         return;
       }
 
-      setPosition((prev) => {
-        const next = { ...prev };
-        delete next[selectedSquare];
-        next[squareId] = movingPiece;
-        return next;
-      });
+      const result = isLegalMove(position, selectedSquare, squareId, turn);
+      if (!result.legal) return;
+
+      const next = applyMove(position, selectedSquare, squareId);
+      setPosition(next);
       setLastMove({ from: selectedSquare, to: squareId });
       setSelectedSquare(null);
       setTurn((prev) => (prev === "w" ? "b" : "w"));
       return;
     }
 
-    if (piece) {
+    if (pieceColor === turn) {
       setSelectedSquare(squareId);
     }
   };
