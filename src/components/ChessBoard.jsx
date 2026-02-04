@@ -102,6 +102,7 @@ export default function ChessBoard() {
 
   const CapturedPanel = ({ color, side }) => {
     const slots = getCapturedSlots(color);
+    const pawnFirst = side === "right";
     return (
       <div className={`captured-panel ${side}`} aria-label={`${color} captured`}>
         {Array.from({ length: 8 }).map((_, idx) => {
@@ -109,12 +110,25 @@ export default function ChessBoard() {
           const pawnPiece = slots[idx + 8];
           return (
             <div key={`${side}-row-${idx}`} className="captured-row">
-              <div className="captured-slot pawn-slot">
-                {pawnPiece ? <Piece code={pawnPiece} /> : null}
-              </div>
-              <div className="captured-slot back-slot">
-                {backPiece ? <Piece code={backPiece} /> : null}
-              </div>
+              {pawnFirst ? (
+                <>
+                  <div className="captured-slot pawn-slot">
+                    {pawnPiece ? <Piece code={pawnPiece} /> : null}
+                  </div>
+                  <div className="captured-slot back-slot">
+                    {backPiece ? <Piece code={backPiece} /> : null}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="captured-slot back-slot">
+                    {backPiece ? <Piece code={backPiece} /> : null}
+                  </div>
+                  <div className="captured-slot pawn-slot">
+                    {pawnPiece ? <Piece code={pawnPiece} /> : null}
+                  </div>
+                </>
+              )}
             </div>
           );
         })}
