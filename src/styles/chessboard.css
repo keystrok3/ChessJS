@@ -69,6 +69,22 @@ body {
   justify-items: center;
 }
 
+.board-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: calc(var(--square) * 8);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #e0d5c0;
+}
+
+.board-turn {
+  font-weight: 700;
+}
+
 .board {
   display: grid;
   grid-template-columns: repeat(8, var(--square));
@@ -84,6 +100,16 @@ body {
   position: relative;
   display: grid;
   place-items: center;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.square:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .square.light {
@@ -92,6 +118,18 @@ body {
 
 .square.dark {
   background: linear-gradient(135deg, #7a886f, var(--dark));
+}
+
+.square.selected {
+  box-shadow: inset 0 0 0 3px #f6d58e;
+}
+
+.square.last-move {
+  box-shadow: inset 0 0 0 3px rgba(178, 226, 255, 0.8);
+}
+
+.square.selected.last-move {
+  box-shadow: inset 0 0 0 3px #f6d58e, inset 0 0 0 6px rgba(178, 226, 255, 0.8);
 }
 
 .square .coord {
@@ -116,6 +154,7 @@ body {
   height: 78%;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.25));
   animation: fade-in 500ms ease both;
+  pointer-events: none;
 }
 
 .board-footer {
@@ -152,6 +191,12 @@ body {
 @media (max-width: 640px) {
   :root {
     --square: min(12vw, 54px);
+  }
+
+  .board-meta {
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
   }
 
   .board-footer {

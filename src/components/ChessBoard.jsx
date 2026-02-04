@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Square from "./Square.jsx";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
@@ -38,9 +39,58 @@ const initialPosition = {
   h1: "wR"
 };
 
-export default function ChessBoard({ position = initialPosition }) {
+export default function ChessBoard() {
+  const [position, setPosition] = useState(initialPosition);
+  const [selectedSquare, setSelectedSquare] = useState(null);
+  const [lastMove, setLastMove] = useState(null);
+  const [turn, setTurn] = useState("w");
+
+  const handleSquareClick = (squareId) => {
+    const piece = position[squareId];
+
+    if (selectedSquare) {
+      if (selectedSquare === squareId) {
+        setSelectedSquare(null);
+        return;
+      }
+
+      const movingPiece = position[selectedSquare];
+      if (!movingPiece) {
+        setSelectedSquare(null);
+        return;
+      }
+
+      setPosition((prev) => {
+        const next = { ...prev };
+        delete next[selectedSquare];
+        next[squareId] = movingPiece;
+        return next;
+      });
+      setLastMove({ from: selectedSquare, to: squareId });
+      setSelectedSquare(null);
+      setTurn((prev) => (prev === "w" ? "b" : "w"));
+      return;
+    }
+
+    if (piece) {
+      setSelectedSquare(squareId);
+    }
+  };
+
   return (
     <section className="board-wrap" aria-label="Chess board">
+      <div className="board-meta">
+        <span className="board-turn">
+          Turn: {turn === "w" ? "White" : "Black"}
+        </span>
+        {lastMove ? (
+          <span className="board-last">
+            Last move: {lastMove.from} → {lastMove.to}
+          </span>
+        ) : (
+          <span className="board-last">Last move: —</span>
+        )}
+      </div>
       <div className="board">
         {ranks.map((rank, rankIndex) =>
           files.map((file, fileIndex) => {
@@ -52,6 +102,12 @@ export default function ChessBoard({ position = initialPosition }) {
                 id={squareId}
                 isLight={isLight}
                 pieceCode={position[squareId]}
+                isSelected={selectedSquare === squareId}
+                isLastMove={
+                  lastMove &&
+                  (lastMove.from === squareId || lastMove.to === squareId)
+                }
+                onClick={handleSquareClick}
               />
             );
           })
