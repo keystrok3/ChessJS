@@ -219,6 +219,7 @@ body {
   width: 85%;
   height: 85%;
   filter: none;
+  animation: none;
 }
 
 /* Panels are vertical and aligned to board ranks. */
