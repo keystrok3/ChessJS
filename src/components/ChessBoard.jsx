@@ -109,11 +109,11 @@ export default function ChessBoard() {
           const pawnPiece = slots[idx + 8];
           return (
             <div key={`${side}-row-${idx}`} className="captured-row">
-              <div className="captured-slot">
-                {backPiece ? <Piece code={backPiece} /> : null}
-              </div>
-              <div className="captured-slot">
+              <div className="captured-slot pawn-slot">
                 {pawnPiece ? <Piece code={pawnPiece} /> : null}
+              </div>
+              <div className="captured-slot back-slot">
+                {backPiece ? <Piece code={backPiece} /> : null}
               </div>
             </div>
           );
